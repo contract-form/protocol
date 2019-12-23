@@ -5,19 +5,9 @@ import {Allocator} from "contracts/src/allocator/Allocator.sol";
 
 contract MarketTest1 is IMarket {
 	string public schema = "[]";
-	address public market;
-	address public allocator;
 
 	// solium-disable-next-line no-empty-blocks
 	constructor(address _config) public IMarket(_config) {}
-
-	function setMarket(address _market) external {
-		market = _market;
-	}
-
-	function setAllocator(address _allocator) external {
-		allocator = _allocator;
-	}
 
 	function authenticate(
 		address _prop,
@@ -36,7 +26,7 @@ contract MarketTest1 is IMarket {
 		external
 		returns (bool)
 	{
-		Allocator(allocator).calculatedCallback(_metrics, 100);
+		Allocator(config().allocator()).calculatedCallback(_metrics, 100);
 		return true;
 	}
 }
