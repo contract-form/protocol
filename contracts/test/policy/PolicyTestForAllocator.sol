@@ -10,7 +10,7 @@ contract PolicyTestForAllocator is IPolicy {
 		view
 		returns (uint256)
 	{
-		return _lockups + _assets + 100000000000000000000;
+		return _assets > 0 ? _lockups : 0;
 	}
 
 	function holdersShare(uint256 _amount, uint256 _lockups)
@@ -70,7 +70,7 @@ contract PolicyTestForAllocator is IPolicy {
 	}
 
 	function abstentionPenalty(uint256 _count) external view returns (uint256) {
-		return _count - 1;
+		return _count > 1 ? 5 : 0;
 	}
 
 	function lockUpBlocks() external view returns (uint256) {
