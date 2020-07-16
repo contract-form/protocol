@@ -1,3 +1,5 @@
+// File: @openzeppelin/contracts/math/SafeMath.sol
+
 pragma solidity ^0.5.0;
 
 /**
@@ -26,6 +28,7 @@ library SafeMath {
 	function add(uint256 a, uint256 b) internal pure returns (uint256) {
 		uint256 c = a + b;
 		require(c >= a, "SafeMath: addition overflow");
+
 		return c;
 	}
 
@@ -60,6 +63,7 @@ library SafeMath {
 	) internal pure returns (uint256) {
 		require(b <= a, errorMessage);
 		uint256 c = a - b;
+
 		return c;
 	}
 
@@ -79,8 +83,10 @@ library SafeMath {
 		if (a == 0) {
 			return 0;
 		}
+
 		uint256 c = a * b;
 		require(c / a == b, "SafeMath: multiplication overflow");
+
 		return c;
 	}
 
@@ -121,6 +127,7 @@ library SafeMath {
 		require(b > 0, errorMessage);
 		uint256 c = a / b;
 		// assert(a == b * c + a % b); // There is no case in which this doesn't hold
+
 		return c;
 	}
 
@@ -162,6 +169,10 @@ library SafeMath {
 	}
 }
 
+// File: contracts/src/common/lifecycle/Killable.sol
+
+pragma solidity ^0.5.0;
+
 contract Killable {
 	address payable public _owner;
 
@@ -174,6 +185,10 @@ contract Killable {
 		selfdestruct(_owner);
 	}
 }
+
+// File: @openzeppelin/contracts/GSN/Context.sol
+
+pragma solidity ^0.5.0;
 
 /*
  * @dev Provides information about the current execution context, including the
@@ -191,6 +206,7 @@ contract Context {
 	constructor() internal {}
 
 	// solhint-disable-previous-line no-empty-blocks
+
 	function _msgSender() internal view returns (address payable) {
 		return msg.sender;
 	}
@@ -200,6 +216,10 @@ contract Context {
 		return msg.data;
 	}
 }
+
+// File: @openzeppelin/contracts/ownership/Ownable.sol
+
+pragma solidity ^0.5.0;
 
 /**
  * @dev Contract module which provides a basic access control mechanism, where
@@ -212,6 +232,7 @@ contract Context {
  */
 contract Ownable is Context {
 	address private _owner;
+
 	event OwnershipTransferred(
 		address indexed previousOwner,
 		address indexed newOwner
@@ -221,8 +242,9 @@ contract Ownable is Context {
 	 * @dev Initializes the contract setting the deployer as the initial owner.
 	 */
 	constructor() internal {
-		_owner = _msgSender();
-		emit OwnershipTransferred(address(0), _owner);
+		address msgSender = _msgSender();
+		_owner = msgSender;
+		emit OwnershipTransferred(address(0), msgSender);
 	}
 
 	/**
@@ -280,14 +302,23 @@ contract Ownable is Context {
 	}
 }
 
-// prettier-ignore
+// File: contracts/src/common/interface/IGroup.sol
+
+pragma solidity ^0.5.0;
+
 contract IGroup {
 	function isGroup(address _addr) public view returns (bool);
+
 	function addGroup(address _addr) external;
+
 	function getGroupKey(address _addr) internal pure returns (bytes32) {
 		return keccak256(abi.encodePacked("_group", _addr));
 	}
 }
+
+// File: contracts/src/common/validate/AddressValidator.sol
+
+pragma solidity ^0.5.0;
 
 contract AddressValidator {
 	string constant errorMessage = "this is illegal address";
@@ -325,7 +356,28 @@ contract AddressValidator {
 		}
 		require(_addr == _target2, errorMessage);
 	}
+
+	function validate3Addresses(
+		address _addr,
+		address _target1,
+		address _target2,
+		address _target3
+	) external pure {
+		if (_addr == _target1) {
+			return;
+		}
+		if (_addr == _target2) {
+			return;
+		}
+		require(_addr == _target3, errorMessage);
+	}
 }
+
+// File: contracts/src/common/validate/UsingValidator.sol
+
+pragma solidity ^0.5.0;
+
+// prettier-ignore
 
 contract UsingValidator {
 	AddressValidator private _validator;
@@ -338,6 +390,10 @@ contract UsingValidator {
 		return _validator;
 	}
 }
+
+// File: contracts/src/common/config/AddressConfig.sol
+
+pragma solidity ^0.5.0;
 
 contract AddressConfig is Ownable, UsingValidator, Killable {
 	address public token = 0x98626E2C9231f03504273d55f397409deFD4a093;
@@ -448,6 +504,10 @@ contract AddressConfig is Ownable, UsingValidator, Killable {
 	}
 }
 
+// File: contracts/src/common/config/UsingConfig.sol
+
+pragma solidity ^0.5.0;
+
 contract UsingConfig {
 	AddressConfig private _config;
 
@@ -464,14 +524,20 @@ contract UsingConfig {
 	}
 }
 
+// File: contracts/src/common/storage/EternalStorage.sol
+
+pragma solidity ^0.5.0;
+
 contract EternalStorage {
 	address private currentOwner = msg.sender;
+
 	mapping(bytes32 => uint256) private uIntStorage;
 	mapping(bytes32 => string) private stringStorage;
 	mapping(bytes32 => address) private addressStorage;
 	mapping(bytes32 => bytes32) private bytesStorage;
 	mapping(bytes32 => bool) private boolStorage;
 	mapping(bytes32 => int256) private intStorage;
+
 	modifier onlyCurrentOwner() {
 		require(msg.sender == currentOwner, "not current owner");
 		_;
@@ -564,8 +630,13 @@ contract EternalStorage {
 	}
 }
 
+// File: contracts/src/common/storage/UsingStorage.sol
+
+pragma solidity ^0.5.0;
+
 contract UsingStorage is Ownable {
 	address private _storage;
+
 	modifier hasStorage() {
 		require(_storage != address(0), "storage is not setted");
 		_;
@@ -599,50 +670,75 @@ contract UsingStorage is Ownable {
 	}
 }
 
-contract MarketGroup is
-	UsingConfig,
-	UsingStorage,
-	IGroup,
-	UsingValidator,
-	Killable
-{
-	using SafeMath for uint256;
+// File: contracts/src/policy/IPolicySet.sol
 
-	// solium-disable-next-line no-empty-blocks
-	constructor(address _config) public UsingConfig(_config) UsingStorage() {}
+pragma solidity ^0.5.0;
 
-	function addGroup(address _addr) external {
-		addressValidator().validateAddress(
-			msg.sender,
-			config().marketFactory()
-		);
-		require(isGroup(_addr) == false, "already enabled");
-		eternalStorage().setBool(getGroupKey(_addr), true);
-		addCount();
-	}
+contract IPolicySet {
+	function addSet(address _addr) external;
 
-	function isGroup(address _addr) public view returns (bool) {
-		return eternalStorage().getBool(getGroupKey(_addr));
-	}
+	function reset() external;
 
-	function addCount() private {
-		bytes32 key = getCountKey();
-		uint256 number = eternalStorage().getUint(key);
-		number = number.add(1);
-		eternalStorage().setUint(key, number);
-	}
+	function count() external view returns (uint256);
 
-	function getCount() external view returns (uint256) {
-		bytes32 key = getCountKey();
-		return eternalStorage().getUint(key);
-	}
+	function get(uint256 _index) external view returns (address);
 
-	function getCountKey() private pure returns (bytes32) {
-		return keccak256(abi.encodePacked("_count"));
-	}
+	function getVotingGroupIndex() external view returns (uint256);
+
+	function setVotingEndBlockNumber(address _policy) external;
+
+	function voting(address _policy) external view returns (bool);
 }
 
-contract PolicySet is UsingConfig, UsingStorage, UsingValidator, Killable {
+// File: contracts/src/policy/IPolicy.sol
+
+pragma solidity ^0.5.0;
+
+contract IPolicy {
+	function rewards(uint256 _lockups, uint256 _assets)
+		external
+		view
+		returns (uint256);
+
+	function holdersShare(uint256 _amount, uint256 _lockups)
+		external
+		view
+		returns (uint256);
+
+	function assetValue(uint256 _value, uint256 _lockups)
+		external
+		view
+		returns (uint256);
+
+	function authenticationFee(uint256 _assets, uint256 _propertyAssets)
+		external
+		view
+		returns (uint256);
+
+	function marketApproval(uint256 _agree, uint256 _opposite)
+		external
+		view
+		returns (bool);
+
+	function policyApproval(uint256 _agree, uint256 _opposite)
+		external
+		view
+		returns (bool);
+
+	function marketVotingBlocks() external view returns (uint256);
+
+	function policyVotingBlocks() external view returns (uint256);
+
+	function abstentionPenalty(uint256 _count) external view returns (uint256);
+
+	function lockUpBlocks() external view returns (uint256);
+}
+
+// File: contracts/src/policy/PolicySet.sol
+
+pragma solidity ^0.5.0;
+
+contract PolicySet is UsingConfig, UsingStorage, UsingValidator, IPolicySet {
 	using SafeMath for uint256;
 
 	// solium-disable-next-line no-empty-blocks
@@ -653,6 +749,7 @@ contract PolicySet is UsingConfig, UsingStorage, UsingValidator, Killable {
 			msg.sender,
 			config().policyFactory()
 		);
+
 		uint256 index = eternalStorage().getUint(getPlicySetIndexKey());
 		bytes32 key = getIndexKey(index);
 		eternalStorage().setAddress(key, _addr);
@@ -660,17 +757,36 @@ contract PolicySet is UsingConfig, UsingStorage, UsingValidator, Killable {
 		eternalStorage().setUint(getPlicySetIndexKey(), index);
 	}
 
-	function deleteAll() external {
+	function reset() external {
 		addressValidator().validateAddress(
 			msg.sender,
 			config().policyFactory()
 		);
+
 		uint256 index = eternalStorage().getUint(getPlicySetIndexKey());
 		for (uint256 i = 0; i < index; i++) {
 			bytes32 key = getIndexKey(i);
 			eternalStorage().setAddress(key, address(0));
 		}
 		eternalStorage().setUint(getPlicySetIndexKey(), 0);
+		incrementVotingGroupIndex();
+	}
+
+	function setVotingEndBlockNumber(address _policy) external {
+		addressValidator().validateAddress(
+			msg.sender,
+			config().policyFactory()
+		);
+		bytes32 key = getVotingEndBlockNumberKey(_policy);
+		uint256 tmp = IPolicy(config().policy()).policyVotingBlocks();
+		uint256 votingEndBlockNumber = block.number.add(tmp);
+		eternalStorage().setUint(key, votingEndBlockNumber);
+	}
+
+	function voting(address _policy) external view returns (bool) {
+		bytes32 key = getVotingEndBlockNumberKey(_policy);
+		uint256 limit = eternalStorage().getUint(key);
+		return block.number <= limit;
 	}
 
 	function count() external view returns (uint256) {
@@ -680,6 +796,30 @@ contract PolicySet is UsingConfig, UsingStorage, UsingValidator, Killable {
 	function get(uint256 _index) external view returns (address) {
 		bytes32 key = getIndexKey(_index);
 		return eternalStorage().getAddress(key);
+	}
+
+	function getVotingGroupIndex() external view returns (uint256) {
+		bytes32 key = getVotingGroupIndexKey();
+		return eternalStorage().getUint(key);
+	}
+
+	function incrementVotingGroupIndex() private {
+		bytes32 key = getVotingGroupIndexKey();
+		uint256 idx = eternalStorage().getUint(key);
+		idx++;
+		eternalStorage().setUint(key, idx);
+	}
+
+	function getVotingGroupIndexKey() private pure returns (bytes32) {
+		return keccak256(abi.encodePacked("_votingGroupIndex"));
+	}
+
+	function getVotingEndBlockNumberKey(address _policy)
+		private
+		pure
+		returns (bytes32)
+	{
+		return keccak256(abi.encodePacked("_votingEndBlockNumber", _policy));
 	}
 
 	function getIndexKey(uint256 _index) private pure returns (bytes32) {
