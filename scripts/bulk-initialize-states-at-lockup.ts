@@ -9,7 +9,7 @@ import {
 	createGetCumulativeLockedUpCaller,
 	createInitializeStatesAtLockup,
 	createQueue,
-} from './lib/bulk-initialize-states-at-lockup'
+} from './lib/bulk-initializer'
 import {createFastestGasPriceFetcher} from './lib/ethgas'
 import {graphql, ethgas} from './lib/api'
 import {GraphQLResponse, PromiseReturn} from './lib/types'
